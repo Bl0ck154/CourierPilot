@@ -1,0 +1,42 @@
+name: CourierPilot cloud debug benchmark
+'on':
+  push:
+    branches:
+    - benchmark/cloud-runner-20261202
+    paths:
+    - .github/workflows/cloud-runner-benchmark.yml
+permissions:
+  contents: read
+jobs:
+  test-and-build:
+    runs-on: avrea-ubuntu-24.04-4-vcpu
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: 811bfeff1dd20c45f544b29bfd7a9e96a3f062c7
+        persist-credentials: false
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+    - name: Set up Android SDK
+      uses: android-actions/setup-android@v3
+      with:
+        packages: platform-tools
+    - name: Install Android 35 platform
+      run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+    - name: Set up Gradle
+      uses: gradle/actions/setup-gradle@v4
+      with:
+        gradle-version: 8.10.2
+    - name: Run unit tests and build debug APK
+      run: gradle testDebugUnitTest assembleDebug --stacktrace
+    - name: Upload debug APK
+      if: success()
+      uses: actions/upload-artifact@v4
+      with:
+        name: CourierPilot-debug
+        path: app/build/outputs/apk/debug/app-debug.apk
+        if-no-files-found: error
+        retention-days: 14
